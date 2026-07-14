@@ -1,0 +1,8 @@
+{
+  "appId": "br.com.pedidoagil.app",
+  "appName": "PedidoAgil",
+  "webDir": "../frontend/dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

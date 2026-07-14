@@ -1,0 +1,76 @@
+name: pedido-agil
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pedido-agil-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pedidoagil
+      POSTGRES_USER: pedidoagil
+      POSTGRES_PASSWORD: pedidoagil
+    ports:
+      - "5435:5432"
+    volumes:
+      - pedido_agil_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pedidoagil -d pedidoagil"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pedido_agil_network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pedido-agil-backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: development
+      PORT: 3333
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://pedidoagil:pedidoagil@postgres:5432/pedidoagil?schema=public
+      JWT_SECRET: pedido-agil-dev-secret
+    ports:
+      - "3338:3333"
+    volumes:
+      - ./backend:/app
+      - pedido_agil_backend_node_modules:/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - pedido_agil_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pedido-agil-frontend
+    restart: unless-stopped
+    env_file:
+      - ./frontend/.env
+    environment:
+      VITE_API_URL: http://localhost:3338
+    ports:
+      - "5178:5178"
+    volumes:
+      - ./frontend:/app
+      - pedido_agil_frontend_node_modules:/app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - pedido_agil_network
+
+volumes:
+  pedido_agil_postgres_data:
+  pedido_agil_backend_node_modules:
+  pedido_agil_frontend_node_modules:
+
+networks:
+  pedido_agil_network:
+    driver: bridge
