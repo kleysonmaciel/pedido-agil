@@ -182,7 +182,8 @@ export async function buildApp() {
       return reply.code(400).send({ message: 'Dados inválidos', issues: error.issues })
     }
 
-    return reply.code(500).send({ message: error.message })
+    const message = error instanceof Error ? error.message : 'Erro interno do servidor'
+    return reply.code(500).send({ message })
   })
 
   app.get('/health', async () => ({
